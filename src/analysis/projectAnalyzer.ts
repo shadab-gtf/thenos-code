@@ -3,6 +3,11 @@ import { ArchitectureIntelligenceEngine } from "./architectureIntelligenceEngine
 import { BundleIntelligenceEngine } from "./bundleIntelligenceEngine";
 import { LighthouseSeoEngine } from "./lighthouseSeoEngine";
 import { PriorityEngine } from "./priorityEngine";
+import { ProductionOptimizationEngine } from "./productionOptimizationEngine";
+import { BundleAnalyzer } from "../bundle/bundleAnalyzer";
+import { MotionAnalysis } from "../motion/motionAnalysis";
+import { RerenderAnalysis } from "../react/rerenderAnalysis";
+import { RenderAnalysis } from "../rendering/renderAnalysis";
 import type {
   AnalysisFinding,
   AnalysisProgress,
@@ -26,6 +31,11 @@ export class ProjectAnalyzer {
   private readonly architectureEngine = new ArchitectureIntelligenceEngine();
   private readonly lighthouseEngine = new LighthouseSeoEngine();
   private readonly priorityEngine = new PriorityEngine();
+  private readonly renderAnalysis = new RenderAnalysis();
+  private readonly rerenderAnalysis = new RerenderAnalysis();
+  private readonly motionAnalysis = new MotionAnalysis();
+  private readonly bundleAnalyzer = new BundleAnalyzer();
+  private readonly productionOptimizationEngine = new ProductionOptimizationEngine();
 
   public analyzeScan(scan: ProjectScan, onProgress?: (progress: AnalysisProgress) => void): EngineeringReport {
     const astAnalyses: AstFileAnalysis[] = [];
@@ -59,7 +69,22 @@ export class ProjectAnalyzer {
       totalFiles: scan.sourceFiles.length
     });
     const lighthouse = this.lighthouseEngine.analyze(scan, astAnalyses);
-    const findings = this.sortFindings([...astFindings, ...bundle.findings, ...architecture.findings, ...lighthouse.findings]);
+    const rendering = this.renderAnalysis.analyze(scan);
+    const rerender = this.rerenderAnalysis.analyze(scan);
+    const motion = this.motionAnalysis.analyze(scan);
+    const bundleImpact = this.bundleAnalyzer.analyze(scan);
+    const productionOptimization = this.productionOptimizationEngine.analyze(scan);
+    const findings = this.sortFindings([
+      ...astFindings,
+      ...bundle.findings,
+      ...architecture.findings,
+      ...lighthouse.findings,
+      ...rendering.findings,
+      ...rerender.findings,
+      ...motion.findings,
+      ...bundleImpact.findings,
+      ...productionOptimization.findings
+    ]);
     const scores = buildScores(findings);
     const grades = buildGrades(scores);
     const graph = this.buildGraph(astAnalyses, architecture.routes);
@@ -158,7 +183,12 @@ export class ProjectAnalyzer {
         const infoCount = fileFindings.filter((finding) => finding.severity === "info").length;
         const complexityIssueCount = fileFindings.filter((finding) => finding.category === "complexity").length;
         const memoryIssueCount = fileFindings.filter((finding) => finding.category === "memory").length;
-        const renderIssueCount = fileFindings.filter((finding) => finding.category === "react").length;
+        const renderIssueCount = fileFindings.filter((finding) =>
+          finding.category === "react" ||
+          finding.category === "rendering" ||
+          finding.category === "motion" ||
+          finding.category === "hydration"
+        ).length;
         const bundleIssueCount = fileFindings.filter((finding) => finding.category === "bundle").length;
         const bundleImpactKb = this.estimateBundleImpactKb(fileFindings);
         const relationshipCount = relationshipCounts.get(file.relativePath) ?? 0;
@@ -217,6 +247,10 @@ export class ProjectAnalyzer {
 
     if (findings.some((finding) => finding.category === "react")) {
       reasons.push("rendering boundary or memoization candidate");
+    }
+
+    if (findings.some((finding) => finding.category === "rendering" || finding.category === "motion" || finding.category === "hydration")) {
+      reasons.push("runtime rendering and motion optimization candidate");
     }
 
     if (findings.some((finding) => finding.category === "bundle")) {

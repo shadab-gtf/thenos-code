@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- Added local Ollama orchestration through the OpenAI-compatible chat completions endpoint.
+- Added `Thenos: Check Ollama Connection` and `Thenos: Generate Local AI Plan`.
+- Added context graph intelligence for imports, exports, routes, hooks, styles, animation surfaces, parent files, child files, and coupling.
+- Added production optimization intelligence for Lighthouse readiness, smoothness, GPU safety, hydration discipline, bundle discipline, SEO, accessibility, and memory pressure.
+- Added deterministic optimization heuristics for GSAP, Lenis, Motion, Three.js, Next.js, React, Redux async logic, and heavy browser-route dependencies.
+- Added visual regression, runtime route scanning, rendering analysis, rerender analysis, motion analysis, bundle impact, and self-test engine foundations.
+- Updated Marketplace metadata and packaging exclusions for the expanded local-first architecture.
+
 ## 0.3.5
 
 - Updated Thenos editor/action icon to render as pure white.

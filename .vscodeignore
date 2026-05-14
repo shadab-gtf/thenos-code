@@ -1,8 +1,11 @@
 .vscode/**
 .vscode-test/**
+.roo/**
+.roomodes
 src/**
 **/*.map
 tsconfig.json
 *.vsix
+*.zip
 package-lock.json
 .gitignore

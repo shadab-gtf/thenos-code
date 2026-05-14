@@ -12,14 +12,21 @@ export type Severity = "info" | "warning" | "critical";
 
 export type AnalysisCategory =
   | "architecture"
+  | "agents"
   | "bundle"
   | "complexity"
+  | "hydration"
   | "lighthouse"
   | "maintainability"
   | "memory"
+  | "motion"
   | "react"
+  | "rendering"
+  | "runtime"
   | "seo"
-  | "style";
+  | "style"
+  | "testing"
+  | "visual";
 
 export type ImpactLevel = "low" | "medium" | "high";
 

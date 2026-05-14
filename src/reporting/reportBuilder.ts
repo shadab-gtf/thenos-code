@@ -2,14 +2,21 @@ import type { AnalysisCategory, AnalysisFinding, EngineeringReport, FileHealth, 
 
 const categoryLabels: Record<AnalysisCategory, string> = {
   architecture: "Architecture",
+  agents: "Agents",
   bundle: "Bundle",
   complexity: "Complexity",
+  hydration: "Hydration",
   lighthouse: "Lighthouse",
   maintainability: "Maintainability",
   memory: "Memory",
+  motion: "Motion",
   react: "React",
+  rendering: "Rendering",
+  runtime: "Runtime",
   seo: "SEO",
-  style: "Style"
+  style: "Style",
+  testing: "Testing",
+  visual: "Visual"
 };
 
 export class ReportBuilder {

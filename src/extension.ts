@@ -1,14 +1,19 @@
 import path from "node:path";
 import * as vscode from "vscode";
+import { EngineeringOrchestrator } from "./agents/engineeringOrchestrator";
+import { ProductionOptimizationEngine } from "./analysis/productionOptimizationEngine";
 import { ProjectAnalyzer } from "./analysis/projectAnalyzer";
 import { ProjectScanner } from "./core/projectScanner";
 import { ThenosDashboardProvider } from "./dashboard/dashboardProvider";
 import { LineSuggestionController } from "./editor/lineSuggestionController";
+import { ContextGraphEngine } from "./graphs/contextGraphEngine";
 import { EngineeringTimelineStore } from "./history/engineeringTimeline";
 import { RestorePointStore } from "./history/restorePointStore";
 import { SafeRefactorEngine } from "./refactor/safeRefactorEngine";
 import { ReportBuilder } from "./reporting/reportBuilder";
+import { OllamaClient } from "./services/ollamaClient";
 import type { AnalysisCategory, EngineeringReport, OptimizationMode, ProjectFile, ProjectScan } from "./types/analysis";
+import type { ContextGraphReport, OllamaClientConfig } from "./types/intelligence";
 import { toRelativePath } from "./utils/path";
 
 type ProgressReporter = vscode.Progress<{
@@ -21,6 +26,8 @@ export function activate(context: vscode.ExtensionContext): void {
   const scanner = new ProjectScanner();
   const analyzer = new ProjectAnalyzer();
   const reportBuilder = new ReportBuilder();
+  const contextGraphEngine = new ContextGraphEngine();
+  const productionOptimizationEngine = new ProductionOptimizationEngine();
   const restorePointStore = new RestorePointStore(context.globalState);
   const refactorEngine = new SafeRefactorEngine(restorePointStore, output);
   const dashboardProvider = new ThenosDashboardProvider(context.extensionUri);
@@ -143,6 +150,78 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   context.subscriptions.push(
+    vscode.commands.registerCommand("thenos.checkOllama", async () => {
+      const client = new OllamaClient(readOllamaConfig());
+      await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: "Thenos Ollama health check",
+          cancellable: false
+        },
+        async () => {
+          const result = await client.healthCheck();
+          vscode.window.showInformationMessage(`Thenos: Ollama connected through ${result.model}.`);
+        }
+      );
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand("thenos.generateLocalAIPlan", async () => {
+      const report = lastReport ?? (await analyzeWorkspace());
+      if (!report) {
+        return;
+      }
+
+      const orchestrator = new EngineeringOrchestrator(new OllamaClient(readOllamaConfig()));
+      const plan = await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: "Thenos local AI orchestration",
+          cancellable: false
+        },
+        async (progress) => {
+          progress.report({ message: "Sending deterministic scan context to local Ollama" });
+          return orchestrator.buildPlan(report, optimizationMode);
+        }
+      );
+
+      await openMarkdown(orchestrator.buildMarkdown(plan), "thenos-local-ai-plan.md");
+      if (plan.fallbackUsed) {
+        vscode.window.showWarningMessage("Thenos: Ollama was unavailable, so a deterministic fallback plan was generated.");
+      }
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand("thenos.openContextGraph", async () => {
+      const scan = lastScan ?? (await scanWorkspaceOnly(scanner));
+      if (!scan) {
+        return;
+      }
+
+      const activeFile = getOptionalActiveProjectFile();
+      const contextReport = contextGraphEngine.build(scan, activeFile?.relativePath);
+      await openMarkdown(buildContextGraphMarkdown(contextReport), "thenos-context-graph.md");
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand("thenos.generateProductionOptimizationReport", async () => {
+      const scan = lastScan ?? (await scanWorkspaceOnly(scanner));
+      if (!scan) {
+        return;
+      }
+
+      const productionReport = productionOptimizationEngine.analyze(scan);
+      await openMarkdown(
+        productionOptimizationEngine.buildMarkdown(productionReport),
+        "thenos-production-optimization-intelligence.md"
+      );
+    })
+  );
+
+  context.subscriptions.push(
     vscode.commands.registerCommand("thenos.reduceBundleSize", async () => {
       const report = lastReport ?? (await analyzeWorkspace());
       if (!report) {
@@ -237,6 +316,21 @@ export function activate(context: vscode.ExtensionContext): void {
             action: "report" as const
           },
           {
+            label: "$(graph) Context Graph",
+            description: "Open related-file intelligence for the active file",
+            action: "context" as const
+          },
+          {
+            label: "$(rocket) Production Optimization",
+            description: "Open smoothness, Lighthouse, bundle, and motion intelligence",
+            action: "production" as const
+          },
+          {
+            label: "$(hubot) Local AI Plan",
+            description: "Ask local Ollama for a deterministic orchestration plan",
+            action: "ai" as const
+          },
+          {
             label: "$(history) Rollback Last Optimization",
             description: "Restore the last Thenos restore point",
             action: "rollback" as const
@@ -265,6 +359,18 @@ export function activate(context: vscode.ExtensionContext): void {
 
       if (choice.action === "report") {
         await vscode.commands.executeCommand("thenos.optimizeFile");
+      }
+
+      if (choice.action === "context") {
+        await vscode.commands.executeCommand("thenos.openContextGraph");
+      }
+
+      if (choice.action === "production") {
+        await vscode.commands.executeCommand("thenos.generateProductionOptimizationReport");
+      }
+
+      if (choice.action === "ai") {
+        await vscode.commands.executeCommand("thenos.generateLocalAIPlan");
       }
 
       if (choice.action === "rollback") {
@@ -348,6 +454,49 @@ function getWorkspaceRootPath(): string | undefined {
   return workspaceFolder?.uri.fsPath;
 }
 
+async function scanWorkspaceOnly(scanner: ProjectScanner): Promise<ProjectScan | undefined> {
+  const rootPath = getWorkspaceRootPath();
+  if (!rootPath) {
+    vscode.window.showInformationMessage("Thenos: Open a workspace folder before building context intelligence.");
+    return undefined;
+  }
+
+  return vscode.window.withProgress(
+    {
+      location: vscode.ProgressLocation.Notification,
+      title: "Thenos context graph scan",
+      cancellable: false
+    },
+    async (progress) =>
+      scanner.scan(rootPath, (scanProgress) => {
+        if (scanProgress.phase === "enumerating") {
+          progress.report({ message: "Enumerating project files" });
+          return;
+        }
+
+        progress.report({
+          message: `Reading ${scanProgress.scannedFiles}/${scanProgress.totalFiles}: ${scanProgress.currentFile ?? "project file"}`
+        });
+      })
+  );
+}
+
+function readOllamaConfig(): OllamaClientConfig {
+  const defaults = OllamaClient.defaultConfig();
+  const config = vscode.workspace.getConfiguration("thenos.ollama");
+  const endpoint = config.get<string>("endpoint", defaults.endpoint).trim();
+  const model = config.get<string>("model", defaults.model).trim();
+  const temperature = config.get<number>("temperature", defaults.temperature);
+  const timeoutMs = config.get<number>("timeoutMs", defaults.timeoutMs);
+
+  return {
+    endpoint: endpoint.length > 0 ? endpoint : defaults.endpoint,
+    model: model.length > 0 ? model : defaults.model,
+    temperature: Number.isFinite(temperature) ? temperature : defaults.temperature,
+    timeoutMs: Number.isFinite(timeoutMs) ? timeoutMs : defaults.timeoutMs
+  };
+}
+
 async function openFilteredReport(
   reportBuilder: ReportBuilder,
   report: EngineeringReport,
@@ -418,6 +567,15 @@ function getActiveProjectFile(): ProjectFile | undefined {
   return projectFile;
 }
 
+function getOptionalActiveProjectFile(): ProjectFile | undefined {
+  const editor = vscode.window.activeTextEditor;
+  if (!editor) {
+    return undefined;
+  }
+
+  return createProjectFileFromDocument(editor.document);
+}
+
 function createProjectFileFromDocument(document: vscode.TextDocument): ProjectFile | undefined {
   const rootPath = getWorkspaceRootPath();
   if (!rootPath) {
@@ -441,6 +599,54 @@ function createProjectFileFromDocument(document: vscode.TextDocument): ProjectFi
     lineCount: document.lineCount,
     content
   };
+}
+
+function buildContextGraphMarkdown(report: ContextGraphReport): string {
+  const files = report.files
+    .slice(0, 40)
+    .map((file) =>
+      [
+        `### ${file.relativePath}`,
+        "",
+        `- Coupling Score: ${file.architectureCouplingScore}/100`,
+        `- Imports: ${file.imports.length}`,
+        `- Exports: ${file.exports.length ? file.exports.join(", ") : "none"}`,
+        `- Parents: ${file.parentComponents.length ? file.parentComponents.join(", ") : "none"}`,
+        `- Children: ${file.childComponents.length ? file.childComponents.join(", ") : "none"}`,
+        `- Hooks: ${file.hooks.length ? file.hooks.join(", ") : "none"}`,
+        `- Styles: ${file.styles.length ? file.styles.join(", ") : "none"}`,
+        `- Routes: ${file.routes.length ? file.routes.map((route) => route.routePath).join(", ") : "none"}`,
+        `- Animations: ${file.animations.length ? file.animations.join(", ") : "none"}`,
+        `- Shared Utilities: ${file.sharedUtilities.length ? file.sharedUtilities.join(", ") : "none"}`
+      ].join("\n")
+    )
+    .join("\n\n");
+  const findings = report.findings.length
+    ? report.findings
+        .map((finding) => `- [${finding.severity.toUpperCase()}] ${finding.title}: ${finding.evidence}`)
+        .join("\n")
+    : "No context graph findings.";
+
+  return [
+    "# Thenos Context Graph",
+    "",
+    `Generated: ${report.generatedAt}`,
+    `Root: ${report.rootPath}`,
+    "",
+    "## Graph Metrics",
+    "",
+    `- Nodes: ${report.nodes.length}`,
+    `- Edges: ${report.edges.length}`,
+    `- Files: ${report.files.length}`,
+    "",
+    "## Findings",
+    "",
+    findings,
+    "",
+    "## File Intelligence",
+    "",
+    files || "No source files were found."
+  ].join("\n");
 }
 
 function languageFromExtension(extension: string): ProjectFile["language"] {

@@ -2,7 +2,7 @@
   "name": "thenos-code",
   "displayName": "Thenos Code",
   "description": "Compiler-grade engineering intelligence for production applications.",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "publisher": "ShadabChoudhary",
   "icon": "resources/icon.png",
   "license": "MIT",
@@ -12,10 +12,10 @@
   "homepage": "https://marketplace.visualstudio.com/items?itemName=ShadabChoudhary.thenos-code",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ShadabChoudhary/thenos-code.git"
+    "url": "https://github.com/shadab-gtf/thenos-code"
   },
   "bugs": {
-    "url": "https://github.com/ShadabChoudhary/thenos-code/issues"
+    "url": "https://github.com/shadab-gtf/thenos-code/issues"
   },
   "galleryBanner": {
     "color": "#05070D",
@@ -40,7 +40,12 @@
     "static-analysis",
     "diagnostics",
     "code-actions",
-    "vscode-extension"
+    "vscode-extension",
+    "ollama",
+    "local-ai",
+    "rendering",
+    "motion",
+    "visual-regression"
   ],
   "extensionKind": [
     "workspace"
@@ -48,7 +53,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": true,
-      "description": "Thenos Code performs static local analysis and does not execute workspace code."
+      "description": "Thenos Code performs static local analysis by default and keeps optional AI orchestration local."
     },
     "virtualWorkspaces": {
       "supported": false,
@@ -62,7 +67,10 @@
     "onCommand:thenos.optimizeFile",
     "onCommand:thenos.reduceBundleSize",
     "onCommand:thenos.analyzeArchitecture",
+    "onCommand:thenos.checkOllama",
     "onCommand:thenos.generateEngineeringReport",
+    "onCommand:thenos.generateLocalAIPlan",
+    "onCommand:thenos.generateProductionOptimizationReport",
     "onCommand:thenos.detectComplexityIssues",
     "onCommand:thenos.optimizeRendering",
     "onCommand:thenos.safeRefactorComponent",
@@ -73,6 +81,7 @@
     "onCommand:thenos.rollbackLastOptimization",
     "onCommand:thenos.showLineSuggestion",
     "onCommand:thenos.openFileIntelligence",
+    "onCommand:thenos.openContextGraph",
     "onLanguage:typescript",
     "onLanguage:typescriptreact",
     "onLanguage:javascript",
@@ -87,12 +96,9 @@
     "publish:marketplace": "vsce publish"
   },
   "dependencies": {
-    "chrome-remote-interface": "^0.34.0",
-    "lighthouse": "^13.3.0",
     "pixelmatch": "^7.2.0",
     "playwright": "^1.60.0",
     "pngjs": "^7.0.0",
-    "ts-morph": "^28.0.0",
     "typescript": "^5.8.3"
   },
   "devDependencies": {
@@ -123,8 +129,20 @@
         "title": "Thenos: Analyze Architecture"
       },
       {
+        "command": "thenos.checkOllama",
+        "title": "Thenos: Check Ollama Connection"
+      },
+      {
         "command": "thenos.generateEngineeringReport",
         "title": "Thenos: Generate Engineering Report"
+      },
+      {
+        "command": "thenos.generateLocalAIPlan",
+        "title": "Thenos: Generate Local AI Plan"
+      },
+      {
+        "command": "thenos.generateProductionOptimizationReport",
+        "title": "Thenos: Generate Production Optimization Report"
       },
       {
         "command": "thenos.detectComplexityIssues",
@@ -169,8 +187,40 @@
       {
         "command": "thenos.openFileIntelligence",
         "title": "Thenos: Open File Intelligence"
+      },
+      {
+        "command": "thenos.openContextGraph",
+        "title": "Thenos: Open Context Graph"
       }
     ],
+    "configuration": {
+      "title": "Thenos Code",
+      "properties": {
+        "thenos.ollama.endpoint": {
+          "type": "string",
+          "default": "http://127.0.0.1:11434/v1/chat/completions",
+          "description": "OpenAI-compatible local Ollama chat completions endpoint."
+        },
+        "thenos.ollama.model": {
+          "type": "string",
+          "default": "qwen2.5-coder:14b",
+          "description": "Local Ollama coding model used by Thenos orchestration."
+        },
+        "thenos.ollama.temperature": {
+          "type": "number",
+          "default": 0.1,
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Sampling temperature for local Thenos orchestration plans."
+        },
+        "thenos.ollama.timeoutMs": {
+          "type": "number",
+          "default": 45000,
+          "minimum": 1000,
+          "description": "Timeout in milliseconds for local Ollama requests."
+        }
+      }
+    },
     "viewsContainers": {
       "activitybar": [
         {
@@ -207,7 +257,16 @@
           "command": "thenos.analyzeArchitecture"
         },
         {
+          "command": "thenos.checkOllama"
+        },
+        {
           "command": "thenos.generateEngineeringReport"
+        },
+        {
+          "command": "thenos.generateLocalAIPlan"
+        },
+        {
+          "command": "thenos.generateProductionOptimizationReport"
         },
         {
           "command": "thenos.detectComplexityIssues"
@@ -238,6 +297,9 @@
         },
         {
           "command": "thenos.openFileIntelligence"
+        },
+        {
+          "command": "thenos.openContextGraph"
         }
       ],
       "editor/context": [

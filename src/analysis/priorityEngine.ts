@@ -59,7 +59,16 @@ export class PriorityEngine {
   }
 
   private performanceImpact(finding: AnalysisFinding): number {
-    if (finding.category === "complexity" || finding.category === "react" || finding.category === "lighthouse") {
+    if (
+      finding.category === "complexity" ||
+      finding.category === "react" ||
+      finding.category === "lighthouse" ||
+      finding.category === "hydration" ||
+      finding.category === "motion" ||
+      finding.category === "rendering" ||
+      finding.category === "runtime" ||
+      finding.category === "visual"
+    ) {
       return finding.impact === "high" ? 92 : finding.impact === "medium" ? 68 : 36;
     }
 
@@ -83,7 +92,13 @@ export class PriorityEngine {
   }
 
   private scalabilityRisk(finding: AnalysisFinding): number {
-    if (finding.category === "architecture" || finding.category === "maintainability" || finding.category === "style") {
+    if (
+      finding.category === "architecture" ||
+      finding.category === "agents" ||
+      finding.category === "maintainability" ||
+      finding.category === "style" ||
+      finding.category === "testing"
+    ) {
       return finding.impact === "high" ? 90 : finding.impact === "medium" ? 66 : 34;
     }
 

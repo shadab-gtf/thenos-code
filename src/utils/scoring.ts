@@ -2,14 +2,21 @@ import type { AnalysisCategory, AnalysisFinding, GradeCard, ScoreCard, Severity 
 
 const categoryToScoreKey: Record<AnalysisCategory, keyof ScoreCard> = {
   architecture: "architecture",
+  agents: "architecture",
   bundle: "bundleEfficiency",
   complexity: "performance",
+  hydration: "performance",
   lighthouse: "performance",
   maintainability: "maintainability",
   memory: "performance",
+  motion: "performance",
   react: "performance",
+  rendering: "performance",
+  runtime: "performance",
   seo: "seo",
-  style: "maintainability"
+  style: "maintainability",
+  testing: "maintainability",
+  visual: "performance"
 };
 
 const severityWeight: Record<Severity, number> = {
@@ -80,7 +87,7 @@ export function buildScores(findings: readonly AnalysisFinding[]): ScoreCard {
     const scoreKey = categoryToScoreKey[finding.category];
     penalties[scoreKey] += severityWeight[finding.severity];
 
-    if (finding.category === "architecture" || finding.category === "maintainability") {
+    if (finding.category === "architecture" || finding.category === "agents" || finding.category === "maintainability") {
       penalties.scalability += Math.ceil(severityWeight[finding.severity] / 2);
     }
   }
