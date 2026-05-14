@@ -1,0 +1,305 @@
+{
+  "name": "thenos-code",
+  "displayName": "Thenos Code",
+  "description": "Compiler-grade engineering intelligence for production applications.",
+  "version": "0.3.5",
+  "publisher": "ShadabChoudhary",
+  "icon": "resources/icon.png",
+  "license": "MIT",
+  "author": {
+    "name": "Thenos"
+  },
+  "homepage": "https://marketplace.visualstudio.com/items?itemName=ShadabChoudhary.thenos-code",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ShadabChoudhary/thenos-code.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ShadabChoudhary/thenos-code/issues"
+  },
+  "galleryBanner": {
+    "color": "#05070D",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "architecture",
+    "performance",
+    "typescript",
+    "react",
+    "nextjs",
+    "bundle",
+    "lighthouse",
+    "refactor",
+    "static-analysis",
+    "diagnostics",
+    "code-actions",
+    "vscode-extension"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true,
+      "description": "Thenos Code performs static local analysis and does not execute workspace code."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "Thenos Code needs real filesystem access for project scanning and dependency graph analysis."
+    }
+  },
+  "activationEvents": [
+    "onView:thenos.dashboard",
+    "onCommand:thenos.scanProject",
+    "onCommand:thenos.autonomousScan",
+    "onCommand:thenos.optimizeFile",
+    "onCommand:thenos.reduceBundleSize",
+    "onCommand:thenos.analyzeArchitecture",
+    "onCommand:thenos.generateEngineeringReport",
+    "onCommand:thenos.detectComplexityIssues",
+    "onCommand:thenos.optimizeRendering",
+    "onCommand:thenos.safeRefactorComponent",
+    "onCommand:thenos.fixWithThenos",
+    "onCommand:thenos.openActionMenu",
+    "onCommand:thenos.applyInputRefactor",
+    "onCommand:thenos.setOptimizationMode",
+    "onCommand:thenos.rollbackLastOptimization",
+    "onCommand:thenos.showLineSuggestion",
+    "onCommand:thenos.openFileIntelligence",
+    "onLanguage:typescript",
+    "onLanguage:typescriptreact",
+    "onLanguage:javascript",
+    "onLanguage:javascriptreact"
+  ],
+  "main": "./out/extension.js",
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package",
+    "publish:marketplace": "vsce publish"
+  },
+  "dependencies": {
+    "chrome-remote-interface": "^0.34.0",
+    "lighthouse": "^13.3.0",
+    "pixelmatch": "^7.2.0",
+    "playwright": "^1.60.0",
+    "pngjs": "^7.0.0",
+    "ts-morph": "^28.0.0",
+    "typescript": "^5.8.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.18",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.2.2"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "thenos.scanProject",
+        "title": "Thenos: Scan Project"
+      },
+      {
+        "command": "thenos.autonomousScan",
+        "title": "Thenos: Autonomous Scan"
+      },
+      {
+        "command": "thenos.optimizeFile",
+        "title": "Thenos: Optimize File"
+      },
+      {
+        "command": "thenos.reduceBundleSize",
+        "title": "Thenos: Reduce Bundle Size"
+      },
+      {
+        "command": "thenos.analyzeArchitecture",
+        "title": "Thenos: Analyze Architecture"
+      },
+      {
+        "command": "thenos.generateEngineeringReport",
+        "title": "Thenos: Generate Engineering Report"
+      },
+      {
+        "command": "thenos.detectComplexityIssues",
+        "title": "Thenos: Detect Complexity Issues"
+      },
+      {
+        "command": "thenos.optimizeRendering",
+        "title": "Thenos: Optimize Rendering"
+      },
+      {
+        "command": "thenos.safeRefactorComponent",
+        "title": "Thenos: Safe Refactor Component"
+      },
+      {
+        "command": "thenos.fixWithThenos",
+        "title": "Thenos: Fix with Thenos"
+      },
+      {
+        "command": "thenos.openActionMenu",
+        "title": "Thenos",
+        "icon": {
+          "light": "resources/thenos.svg",
+          "dark": "resources/thenos.svg"
+        }
+      },
+      {
+        "command": "thenos.applyInputRefactor",
+        "title": "Thenos: Apply Input Refactor"
+      },
+      {
+        "command": "thenos.setOptimizationMode",
+        "title": "Thenos: Set Optimization Mode"
+      },
+      {
+        "command": "thenos.rollbackLastOptimization",
+        "title": "Thenos: Rollback Last Optimization"
+      },
+      {
+        "command": "thenos.showLineSuggestion",
+        "title": "Thenos: Show Line Suggestion"
+      },
+      {
+        "command": "thenos.openFileIntelligence",
+        "title": "Thenos: Open File Intelligence"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "thenos",
+          "title": "Thenos Code",
+          "icon": "resources/thenos.svg"
+        }
+      ]
+    },
+    "views": {
+      "thenos": [
+        {
+          "id": "thenos.dashboard",
+          "name": "Engineering Dashboard",
+          "type": "webview"
+        }
+      ]
+    },
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "thenos.scanProject"
+        },
+        {
+          "command": "thenos.autonomousScan"
+        },
+        {
+          "command": "thenos.optimizeFile"
+        },
+        {
+          "command": "thenos.reduceBundleSize"
+        },
+        {
+          "command": "thenos.analyzeArchitecture"
+        },
+        {
+          "command": "thenos.generateEngineeringReport"
+        },
+        {
+          "command": "thenos.detectComplexityIssues"
+        },
+        {
+          "command": "thenos.optimizeRendering"
+        },
+        {
+          "command": "thenos.safeRefactorComponent"
+        },
+        {
+          "command": "thenos.fixWithThenos"
+        },
+        {
+          "command": "thenos.openActionMenu"
+        },
+        {
+          "command": "thenos.applyInputRefactor"
+        },
+        {
+          "command": "thenos.setOptimizationMode"
+        },
+        {
+          "command": "thenos.rollbackLastOptimization"
+        },
+        {
+          "command": "thenos.showLineSuggestion"
+        },
+        {
+          "command": "thenos.openFileIntelligence"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "thenos.optimizeFile",
+          "group": "thenos@1",
+          "when": "editorTextFocus"
+        },
+        {
+          "command": "thenos.safeRefactorComponent",
+          "group": "thenos@2",
+          "when": "editorTextFocus"
+        },
+        {
+          "command": "thenos.fixWithThenos",
+          "group": "thenos@3",
+          "when": "editorTextFocus"
+        },
+        {
+          "command": "thenos.applyInputRefactor",
+          "group": "thenos@4",
+          "when": "editorTextFocus"
+        },
+        {
+          "command": "thenos.showLineSuggestion",
+          "group": "thenos@5",
+          "when": "editorTextFocus"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "thenos.openActionMenu",
+          "group": "navigation@1",
+          "when": "resourceLangId == typescript || resourceLangId == typescriptreact || resourceLangId == javascript || resourceLangId == javascriptreact"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "thenos.fixWithThenos",
+        "key": "ctrl+alt+t",
+        "mac": "cmd+alt+t",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "thenos.fixWithThenos",
+        "key": "ctrl+shift+alt+t",
+        "mac": "cmd+shift+alt+t",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "thenos.applyInputRefactor",
+        "key": "ctrl+alt+i",
+        "mac": "cmd+alt+i",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "thenos.applyInputRefactor",
+        "key": "ctrl+shift+alt+i",
+        "mac": "cmd+shift+alt+i",
+        "when": "editorTextFocus"
+      }
+    ]
+  }
+}
